@@ -4347,7 +4347,6 @@ Set to false if this field is not required to be present during deserialization.
 <h3 id="default"><code>default</code><a class="headerlink" href="#default" title="Permanent link">&para;</a></h3>
 <p>If set, this gives the default value that will be used for the field if no input value is supplied. If not set the default behavior is to not populate the attribute at all.</p>
 <p>The <code>default</code> is not applied during partial update operations. In the partial update case only fields that are provided in the incoming data will have a validated value returned.</p>
-<p>If you're using <a href="https://www.django-rest-framework.org/api-guide/serializers/#modelserializer">Model Serializer</a> and the corresponding <code>Model</code> field declares a <code>default</code>, it will be used as the serializer field default. This does not apply to relational fields such as <code>ForeignKey</code>: a model default on a relational field is expressed as a primary key value rather than a model instance, so it is not propagated and only causes the generated serializer field to be not required.</p>
 <p>May be set to a function or other callable, in which case the value will be evaluated each time it is used. When called, it will receive no arguments. If the callable has a <code>requires_context = True</code> attribute, then the serializer field will be passed as an argument.</p>
 <p>For example:</p>
 <div class="language-text highlight"><pre><span></span><code>class CurrentUserDefault:
@@ -4881,7 +4880,7 @@ to the desired output.</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; instance = DataPoint(label='Example', x_coordinate=1, y_coordinate=2)
 &gt;&gt;&gt; out_serializer = DataPointSerializer(instance)
 &gt;&gt;&gt; out_serializer.data
-ReturnDict([('label', 'Example'), ('coordinates', {'x': 1, 'y': 2})])
+{'label': 'Example', 'coordinates': {'x': 1, 'y': 2}}
 </code></pre></div>
 </li>
 <li>
@@ -4899,9 +4898,7 @@ suitable for updating our target object. With <code>source='*'</code>, the retur
 &gt;&gt;&gt; in_serializer.is_valid()
 True
 &gt;&gt;&gt; in_serializer.validated_data
-OrderedDict([('label', 'Second Example'),
-             ('y_coordinate', 4),
-             ('x_coordinate', 3)])
+{'label': 'Second Example', 'x_coordinate': 3, 'y_coordinate': 4}
 </code></pre></div>
 </li>
 </ul>
@@ -4927,17 +4924,14 @@ approach.</p>
 <p>Serializing:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; out_serializer = DataPointSerializer(instance)
 &gt;&gt;&gt; out_serializer.data
-ReturnDict([('label', 'testing'),
-            ('coordinates', OrderedDict([('x', 1), ('y', 2)]))])
+{'label': 'Example', 'coordinates': {'x': 1, 'y': 2}}
 </code></pre></div>
 <p>Deserializing:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; in_serializer = DataPointSerializer(data=data)
 &gt;&gt;&gt; in_serializer.is_valid()
 True
 &gt;&gt;&gt; in_serializer.validated_data
-OrderedDict([('label', 'still testing'),
-             ('x_coordinate', 3),
-             ('y_coordinate', 4)])
+{'label': 'Second Example', 'x_coordinate': 3, 'y_coordinate': 4}
 </code></pre></div>
 <p>But we also get the built-in validation for free:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; invalid_data = {
@@ -4951,9 +4945,8 @@ OrderedDict([('label', 'still testing'),
 &gt;&gt;&gt; invalid_serializer.is_valid()
 False
 &gt;&gt;&gt; invalid_serializer.errors
-ReturnDict([('coordinates',
-             {'x': ['A valid integer is required.'],
-              'y': ['A valid integer is required.']})])
+{'coordinates': {'x': [ErrorDetail(string='A valid integer is required.', code='invalid')],
+                 'y': [ErrorDetail(string='A valid integer is required.', code='invalid')]}}
 </code></pre></div>
 <p>For this reason, the nested serializer approach would be the first to try. You
 would use the custom field approach when the nested serializer becomes infeasible
